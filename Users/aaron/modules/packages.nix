@@ -21,7 +21,12 @@
 
     # Desktop Applications
     google-chrome
-    vivaldi
+    (vivaldi.overrideAttrs (old: {
+      # Vivaldi can unload Plasma's GTK color module while its file watcher is still active.
+      postFixup = (old.postFixup or "") + ''
+        wrapProgram "$out/bin/vivaldi" --unset GTK_PATH
+      '';
+    }))
     discord
     thunderbird
     zoom-us
