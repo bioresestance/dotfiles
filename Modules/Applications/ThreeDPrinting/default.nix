@@ -5,6 +5,18 @@
   ...
 }:
 with lib;
+let
+  orcaSlicerWithSystemCa = pkgs.symlinkJoin {
+    name = "orca-slicer-with-system-ca";
+    paths = [ pkgs.orca-slicer ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/orca-slicer" \
+        --set SSL_CERT_FILE /etc/ssl/certs/ca-bundle.crt \
+        --set SSL_CERT_DIR /etc/ssl/certs
+    '';
+  };
+in
 {
   options = {
     module.apps.threeDPrinting = {
@@ -20,7 +32,7 @@ with lib;
   config = mkIf config.module.apps.threeDPrinting.enable {
     environment.systemPackages = with pkgs; [
       snapmaker-luban
-      orca-slicer
+      orcaSlicerWithSystemCa
       # bambu-studio
     ];
 

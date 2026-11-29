@@ -66,9 +66,6 @@ in
         }))
       ]
       ++ (with pkgs; [
-        # IDEs and Editors
-        jetbrains.clion
-
         # Build Tools
         gcc14
         clang
