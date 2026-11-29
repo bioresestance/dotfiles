@@ -47,7 +47,6 @@
     enable = true;
     hostName = "Bromma-Laptop";
     bluetooth.enable = true;
-    mt7925FirmwareUpdate.enable = true; # Use latest upstream mt7925 WiFi firmware
     useIwd = true; # Use iwd instead of wpa_supplicant - more stable with mt76 drivers
   };
   module.hardware.gpu.hybrid = {

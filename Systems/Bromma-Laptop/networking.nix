@@ -23,6 +23,13 @@ let
   '';
 in
 {
+  # Both uplinks can share a subnet. Keep ARP replies and announcements
+  # tied to the interface that owns the IPv4 address.
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.all.arp_ignore" = 1;
+    "net.ipv4.conf.all.arp_announce" = 2;
+  };
+
   module.services.network-mounts = {
     enable = true;
     shares = [
