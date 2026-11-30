@@ -77,11 +77,6 @@ in
         kdePackages.extra-cmake-modules
         stdenv.cc.cc.lib
         just
-        (conan.overridePythonAttrs (old: {
-          pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "patch-ng" ];
-          doCheck = false;
-          doInstallCheck = false;
-        }))
 
         # Languages and Runtimes
         go
