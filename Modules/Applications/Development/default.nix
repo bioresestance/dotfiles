@@ -74,6 +74,7 @@ in
         libgcc
         gnumake
         cmake
+        ninja
         kdePackages.extra-cmake-modules
         stdenv.cc.cc.lib
         just
