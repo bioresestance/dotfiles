@@ -21,14 +21,9 @@ A modular, flake-based NixOS configuration with home-manager integration.
    - Update modules under `Users/aaron/modules/` with your preferences
    - Create an ignored `smb-credentials` file if using network mounts
 
-3. **Apply system configuration:**
+3. **Apply the configuration** (system and Home Manager together):
    ```bash
    sudo nixos-rebuild switch --flake ~/.dotfiles
-   ```
-
-4. **Apply home-manager configuration:**
-   ```bash
-   home-manager switch --flake ~/.dotfiles
    ```
 
 ## 📁 Repository Structure
@@ -49,17 +44,18 @@ A modular, flake-based NixOS configuration with home-manager integration.
 │
 ├── Users/                   # Home-manager configurations
 │   └── aaron/
-│       ├── home.nix            # Imports the user's modules
+│       ├── home.nix            # Imports the user's modules (loaded by Modules/Users/aaron)
 │       └── modules/            # Home Manager configuration and source files
 │
 ├── Modules/                 # Reusable modules
+│   ├── default.nix         # Imports every feature module (all off by default)
 │   ├── Common/             # Base configuration
 │   ├── System/             # System utilities
 │   ├── Hardware/           # Hardware modules (Audio, GPU, Networking)
 │   ├── Desktop/            # Desktop environments (Plasma)
 │   ├── Services/           # Services (Virtualization, NetworkMounts)
 │   ├── Applications/       # App bundles (Development, Gaming, etc.)
-│   └── Users/              # User account definitions
+│   └── Users/              # User accounts + their Home Manager config
 │
 └── Themes/                 # Wallpapers and visual assets
 ```
@@ -69,10 +65,11 @@ A modular, flake-based NixOS configuration with home-manager integration.
 ### System Management
 
 ```bash
-# Rebuild system configuration
+# Rebuild system + Home Manager
 sudo nixos-rebuild switch --flake ~/.dotfiles
-# Or use the alias:
-nix-rebuild
+
+# Update inputs, rebuild, then commit and push flake.lock (only on success)
+nix-rebuild            # or: nix-rebuild boot|test|build
 
 # Rebuild without applying changes (test mode)
 sudo nixos-rebuild test --flake ~/.dotfiles
@@ -86,15 +83,10 @@ nixos-rebuild dry-build --flake ~/.dotfiles
 
 ### Home Manager
 
-```bash
-# Apply home-manager configuration
-home-manager switch --flake ~/.dotfiles
-# Or use the alias:
-home-rebuild
-
-# See what would change
-home-manager build --flake ~/.dotfiles
-```
+Home Manager runs as a NixOS module (`home-manager.users.aaron` in
+`Modules/Users/aaron`), so `nixos-rebuild` applies it. There is no separate
+`home-manager switch`. Activation logs are in
+`journalctl -u home-manager-aaron.service`.
 
 ### Updates
 
@@ -110,6 +102,9 @@ nix flake check
 ```
 
 ### Cleanup
+
+`nix.gc` deletes generations older than 14 days weekly and `nix.optimise`
+deduplicates the store (both in `Modules/Common`). To clean up by hand:
 
 ```bash
 # Remove old generations and free space
@@ -140,10 +135,11 @@ nixfmt path/to/file.nix
 
 ## 🔄 Automated Flake Updates
 
-- Enable `module.system.autoUpdate` in your system configuration to automatically run `nix flake update`, `nixos-rebuild switch`, and the configured home-manager switches once per day (first boot of the day, thanks to `Persistent=true`).
-- The module drops a script at `nix-flake-auto-update.service`/`.timer`, sends desktop notifications via `notify-send` by default, and rolls back `flake.lock` if a rebuild fails.
-- Git commits + pushes are handled automatically when the lockfile changes; `openssh` is bundled so Git can invoke your repo user's SSH remotes, and push failures are reported in the notification but do not abort the update.
-- Key knobs: `repoPath`, `repoUser` (run flake/git as the repo owner), `nixosTargets`, `homeManagerTargets`, `notification.user/command/icon` (run the notify command inside that user's session bus), `git.remote/branch`, `git.safeDirectories`, dirty-tree enforcement (`git.allowDirty`), and `timer` cadence. See `MODULES.md` for a complete example.
+- `module.system.autoUpdate` runs `nix flake update` and `nixos-rebuild switch` once per day (`nix-flake-auto-update.timer`, `Persistent=true`). Home Manager is rebuilt with the system.
+- The same script backs the interactive `nix-rebuild [switch|boot|test|build]` command. Order: update inputs, rebuild, then commit **only** `flake.lock` and push. A failed rebuild restores the previous `flake.lock`; nothing is committed.
+- The timer refuses to run on a dirty working tree and sends a notification; `nix-rebuild` allows one and leaves your other changes uncommitted.
+- Desktop notifications go through `notify-send` by default. A failed push is reported as a critical notification.
+- Key knobs: `repoPath`, `repoUser`, `nixosTargets`, `command.enable/name`, `notification.*`, `git.*` and `timer.*`. See `MODULES.md` for a complete example.
 - Check status/logs with:
 
 ```bash
@@ -168,12 +164,15 @@ journalctl -u nix-flake-auto-update.service -n 200
    {
      imports = [
        ./hardware-configuration.nix
-       ../../Modules/Common
-       # Add modules you need
+       ../../Modules              # every feature module, all off by default
+       ../../Modules/Users/aaron  # user account + Home Manager
      ];
 
-     module.hardware.networking.hostName = "NewSystem";
-     # Configure modules...
+     module.hardware.networking = {
+       enable = true;
+       hostName = "NewSystem";
+     };
+     # Enable other features with module.*.enable = true;
    }
    ```
 
@@ -182,6 +181,7 @@ journalctl -u nix-flake-auto-update.service -n 200
    nixosConfigurations.NewSystem = lib.nixosSystem {
      inherit system;
      modules = [ ./Systems/NewSystem/configuration.nix ];
+     specialArgs = { inherit inputs; };
    };
    ```
 
