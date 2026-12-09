@@ -2,7 +2,6 @@
   home.shellAliases = {
     ll = "ls -l";
     ".." = "cd ..";
-    home-rebuild = "home-manager switch --flake /home/aaron/.dotfiles";
     ls = "eza -l";
   };
 

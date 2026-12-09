@@ -1,5 +1,9 @@
 { pkgs, inputs, ... }:
 
+let
+  remarkable = pkgs.callPackage ../packages/remarkable.nix { };
+  spec-kit = pkgs.callPackage ../packages/spec-kit.nix { };
+in
 {
   home.packages = with pkgs; [
     # Shell and Terminal

@@ -87,12 +87,6 @@
     repoPath = "/home/aaron/.dotfiles";
     repoUser = "aaron";
     nixosTargets = [ "Bromma-Laptop" ];
-    homeManagerTargets = [
-      {
-        user = "aaron";
-        flakeAttr = "aaron";
-      }
-    ];
     notification = {
       command = "${pkgs.libnotify}/bin/notify-send";
       appName = "Nix Auto Update";

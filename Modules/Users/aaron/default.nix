@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   ...
 }:
@@ -19,8 +20,19 @@ let
   };
 in
 {
+  imports = [ inputs.home-manager.nixosModules.home-manager ];
 
   config = {
+    # Home Manager runs as part of nixos-rebuild, sharing the system's pkgs
+    # (allowUnfree, overlays) and installing into /etc/profiles/per-user.
+    home-manager = {
+      useGlobalPkgs = true;
+      useUserPackages = true;
+      backupFileExtension = "hm-backup";
+      extraSpecialArgs = { inherit inputs; };
+      users.aaron = import ../../../Users/aaron/home.nix;
+    };
+
     # Create the plugdev group for USB device access
     users.groups.plugdev = { };
 
@@ -46,5 +58,4 @@ in
       picoUdevRules
     ];
   };
-
 }

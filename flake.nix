@@ -64,14 +64,5 @@
           };
         };
       };
-      homeConfigurations = {
-        aaron = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [ ./Users/aaron/home.nix ];
-          extraSpecialArgs = {
-            inherit inputs;
-          };
-        };
-      };
     };
 }
