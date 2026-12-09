@@ -7,10 +7,8 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    llm-agents = {
-      url = "github:numtide/llm-agents.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Keep Numtide's nixpkgs pin so its prebuilt packages match.
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs =
