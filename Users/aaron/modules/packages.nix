@@ -33,7 +33,7 @@
     moonlight-qt
     obsidian
     remarkable
-    claude-code
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-desktop
     telegram-desktop
 
