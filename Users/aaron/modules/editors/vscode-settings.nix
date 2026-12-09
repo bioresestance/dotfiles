@@ -45,47 +45,45 @@
   "update.mode" = "none";
   "files.autoSave" = "afterDelay";
   "editor.fontFamily" = "'cascadia code'";
+  # Commands agents may run without asking. Settings are merged into the
+  # live settings.json, so removing a key here does not revoke it there:
+  # deny with `false` instead. `false` entries win over any allow rule.
   "chat.tools.terminal.autoApprove" = {
-    "git add Modules/" = {
-      approve = true;
-      matchCommandLine = true;
-    };
+    # Can change the system, edit files, or wrap arbitrary commands.
+    "nixos-rebuild" = false;
+    sed = false;
+    cp = false;
+    timeout = false;
+
+    # Read-only subsets of nix and systemctl.
+    "/^nix (eval|flake (check|show|metadata)|search|log|path-info|why-depends)\\b/" = true;
+    "/^systemctl (--user )?(status|show|cat|list-units|list-unit-files|list-timers|is-active|is-enabled|is-failed)\\b/" =
+      true;
+
     "git add" = true;
-    nix = true;
-    "bash -n /home/aaron/Dev/Homelab/scripts/merge-renovate-minor-patch.sh" = {
-      approve = true;
-      matchCommandLine = true;
-    };
     gh = true;
     hugo = true;
     journalctl = true;
     modinfo = true;
-    sed = true;
     rg = true;
     dmesg = true;
     nl = true;
     mkdir = true;
-    cp = true;
     diff = true;
     lsusb = true;
     lsmod = true;
     "ansible-playbook" = true;
     ip = true;
     nmcli = true;
-    "nixos-rebuild" = true;
     coredumpctl = true;
     "true" = true;
     cmake = true;
-    "./build/day-12/day-12" = true;
-    timeout = true;
     awk = true;
     ctest = true;
-    "./test/osal_tests" = true;
     gdb = true;
     uname = true;
     lspci = true;
     sysctl = true;
-    systemctl = true;
   };
   "diffEditor.ignoreTrimWhitespace" = false;
   "extensions.ignoreRecommendations" = true;
