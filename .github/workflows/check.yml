@@ -11,14 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v24
+        uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      # Evaluates the system (including Home Manager) and runs the
+      # deadnix/shellcheck checks defined in flake.nix.
       - name: Check flake
         run: nix flake check
 

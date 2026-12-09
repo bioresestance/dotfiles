@@ -23,8 +23,9 @@
       system = "x86_64-linux";
       lib = nixpkgs.lib;
       pkgs = nixpkgs.legacyPackages.${system};
-      formatApp = mode: {
+      formatApp = mode: description: {
         type = "app";
+        meta = { inherit description; };
         program = toString (
           pkgs.writeShellScript "format-nix" ''
             export DOTFILES_NIXFMT=${pkgs.nixfmt}/bin/nixfmt
@@ -51,8 +52,22 @@
 
       # Both apps use the same file selection and formatter script.
       apps.${system} = {
-        format = formatApp "";
-        check-format = formatApp "--check";
+        format = formatApp "" "Format all Nix files in the repository";
+        check-format = formatApp "--check" "Check formatting of all Nix files";
+      };
+
+      # Run by `nix flake check` (locally and in CI) alongside evaluating
+      # nixosConfigurations, which includes the Home Manager config.
+      checks.${system} = {
+        deadnix = pkgs.runCommand "deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
+          deadnix --fail --no-lambda-pattern-names ${self}
+          touch $out
+        '';
+        shellcheck = pkgs.runCommand "shellcheck" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
+          cd ${self}
+          find . -name '*.sh' -print0 | xargs -0 shellcheck -s bash .githooks/pre-commit
+          touch $out
+        '';
       };
 
       nixosConfigurations = {
