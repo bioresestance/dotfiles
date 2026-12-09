@@ -3,18 +3,12 @@
   lib,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.module.hardware.audio;
 in
 {
-  options = {
-    module.hardware.audio.enable = mkOption {
-      description = "Enable audio support with PipeWire.";
-      default = true;
-      type = types.bool;
-    };
-  };
+  options.module.hardware.audio.enable = mkEnableOption "audio support with PipeWire";
 
   config = mkIf cfg.enable {
     # Enable sound with pipewire

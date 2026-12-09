@@ -3,34 +3,31 @@
   lib,
   ...
 }:
-with lib;
 let
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
   cfg = config.module.hardware.networking;
 in
 {
   imports = [
     ./mt7925-firmware.nix
   ];
-  options = {
-    module.hardware.networking.enable = mkOption {
-      description = "Enable networking support (NetworkManager, Bluetooth).";
-      default = true;
-      type = types.bool;
-    };
+  options.module.hardware.networking = {
+    enable = mkEnableOption "networking support (NetworkManager)";
 
-    module.hardware.networking.hostName = mkOption {
+    hostName = mkOption {
       description = "The hostname of the system.";
       default = "nixos";
       type = types.str;
     };
 
-    module.hardware.networking.bluetooth.enable = mkOption {
-      description = "Enable Bluetooth support.";
-      default = true;
-      type = types.bool;
-    };
+    bluetooth.enable = mkEnableOption "Bluetooth support";
 
-    module.hardware.networking.useIwd = mkOption {
+    useIwd = mkOption {
       description = ''
         Use iwd (iNet Wireless Daemon) as the WiFi backend instead of wpa_supplicant.
         iwd is generally more stable and efficient, especially with newer WiFi chipsets
@@ -41,7 +38,7 @@ in
       type = types.bool;
     };
 
-    module.hardware.networking.disable_mt7925 = mkOption {
+    disable_mt7925 = mkOption {
       description = ''
         Temporarily blacklist the MediaTek `mt7925` WiFi modules to work around
         kernel/driver hangs. This is a mitigation that will disable the built-in
@@ -106,7 +103,7 @@ in
     };
 
     # Optional mitigation: blacklist mt7925 modules if requested
-    environment.etc = lib.mkIf cfg.disable_mt7925 {
+    environment.etc = mkIf cfg.disable_mt7925 {
       # add a small note file so it's easy to see why modules are blacklisted
       "mt7925-blacklist-note".text = "Blacklisted mt7925 modules via NixOS config.";
     };

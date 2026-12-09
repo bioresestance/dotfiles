@@ -4,18 +4,12 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkForce mkIf;
   cfg = config.module.system.utilities;
 in
 {
-  options = {
-    module.system.utilities.enable = mkOption {
-      description = "Enable essential system utilities.";
-      default = true;
-      type = types.bool;
-    };
-  };
+  options.module.system.utilities.enable = mkEnableOption "essential system utilities";
 
   config = mkIf cfg.enable {
     environment.systemPackages = with pkgs; [

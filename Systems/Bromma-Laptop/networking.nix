@@ -32,6 +32,7 @@ in
 
   module.services.network-mounts = {
     enable = true;
+    credentialsFile = "/home/aaron/.dotfiles/smb-credentials";
     shares = [
       {
         mountPoint = "/mnt/Media";

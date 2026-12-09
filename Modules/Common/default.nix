@@ -1,12 +1,8 @@
-{ ... }:
-
+# Base settings every host gets; not behind an enable option.
 {
-
   imports = [
     ./Printing
   ];
-
-  options = { };
 
   config = {
 

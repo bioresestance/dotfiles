@@ -3,27 +3,29 @@
   lib,
   ...
 }:
-with lib;
 let
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
   cfg = config.module.hardware.gpu.hybrid;
 in
 {
-  options = {
-    module.hardware.gpu.hybrid.enable = mkOption {
-      description = "Enable hybrid GPU support (NVIDIA + AMD).";
-      default = false;
-      type = types.bool;
-    };
+  # Bus IDs have no default: they are per-machine and must come from the host.
+  options.module.hardware.gpu.hybrid = {
+    enable = mkEnableOption "hybrid GPU support (NVIDIA + AMD, PRIME offload)";
 
-    module.hardware.gpu.hybrid.nvidiaBusId = mkOption {
-      description = "PCI Bus ID for NVIDIA GPU.";
-      default = "PCI:100:0:0";
+    nvidiaBusId = mkOption {
+      description = "PCI bus ID of the NVIDIA GPU, e.g. \"PCI:100:0:0\" (see lspci).";
+      example = "PCI:100:0:0";
       type = types.str;
     };
 
-    module.hardware.gpu.hybrid.amdgpuBusId = mkOption {
-      description = "PCI Bus ID for AMD GPU.";
-      default = "PCI:101:0:0";
+    amdgpuBusId = mkOption {
+      description = "PCI bus ID of the AMD GPU, e.g. \"PCI:101:0:0\" (see lspci).";
+      example = "PCI:101:0:0";
       type = types.str;
     };
   };
@@ -73,8 +75,7 @@ in
           enable = true;
           enableOffloadCmd = true;
         };
-        nvidiaBusId = cfg.nvidiaBusId;
-        amdgpuBusId = cfg.amdgpuBusId;
+        inherit (cfg) nvidiaBusId amdgpuBusId;
       };
     };
   };

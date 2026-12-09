@@ -1,9 +1,7 @@
 {
   pkgs,
-  lib,
   ...
 }:
-with lib;
 let
   # Raspberry Pi Pico udev rules for development
   # From: https://github.com/raspberrypi/picotool/blob/master/udev/60-picotool.rules

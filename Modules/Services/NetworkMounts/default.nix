@@ -4,25 +4,26 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
   cfg = config.module.services.network-mounts;
 in
 {
-  options = {
-    module.services.network-mounts.enable = mkOption {
-      description = "Enable CIFS/SMB network mounts.";
-      default = false;
-      type = types.bool;
-    };
+  options.module.services.network-mounts = {
+    enable = mkEnableOption "CIFS/SMB network mounts";
 
-    module.services.network-mounts.credentialsFile = mkOption {
-      description = "Path to the credentials file for SMB/CIFS mounts.";
-      default = "/home/aaron/.dotfiles/smb-credentials";
+    credentialsFile = mkOption {
+      description = "Path to the credentials file for SMB/CIFS mounts (username=/password= lines).";
+      example = "/etc/nixos/secrets/smb-credentials";
       type = types.str;
     };
 
-    module.services.network-mounts.shares = mkOption {
+    shares = mkOption {
       description = "List of network shares to mount.";
       default = [ ];
       type = types.listOf (
@@ -80,7 +81,7 @@ in
       map (share: {
         name = share.mountPoint;
         value = {
-          device = share.device;
+          inherit (share) device;
           fsType = "cifs";
           options = [
             "credentials=${cfg.credentialsFile}"

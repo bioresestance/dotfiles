@@ -4,18 +4,12 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.module.apps.development;
 in
 {
-  options = {
-    module.apps.development.enable = mkOption {
-      description = "Enable development tools and IDEs.";
-      default = false;
-      type = types.bool;
-    };
-  };
+  options.module.apps.development.enable = mkEnableOption "development toolchains and tools";
 
   config = mkIf cfg.enable (
     let

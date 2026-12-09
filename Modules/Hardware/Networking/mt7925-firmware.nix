@@ -10,8 +10,8 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkIf mkOption types;
   cfg = config.module.hardware.networking.mt7925FirmwareUpdate;
 
   # Upstream commit hash for the firmware

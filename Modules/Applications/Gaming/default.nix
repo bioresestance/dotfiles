@@ -4,19 +4,13 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.module.apps.gaming;
   opensave = pkgs.callPackage ./opensave.nix { };
 in
 {
-  options = {
-    module.apps.gaming.enable = mkOption {
-      description = "Enable gaming support (Steam).";
-      default = false;
-      type = types.bool;
-    };
-  };
+  options.module.apps.gaming.enable = mkEnableOption "gaming support (Steam)";
 
   config = mkIf cfg.enable {
     environment.systemPackages = [ opensave ];
@@ -29,5 +23,4 @@ in
       gamescopeSession.enable = true;
     };
   };
-
 }

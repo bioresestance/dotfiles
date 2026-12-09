@@ -4,19 +4,12 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.module.apps.tailscale;
 in
 {
-  options = {
-    module.apps.tailscale.enable = mkOption {
-      description = "Enable Tailscale Module.";
-      default = true;
-      type = types.bool;
-    };
-
-  };
+  options.module.apps.tailscale.enable = mkEnableOption "Tailscale";
 
   config = mkIf cfg.enable {
     environment.systemPackages = with pkgs; [

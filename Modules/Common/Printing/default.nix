@@ -4,8 +4,8 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.module.common.printing;
   cnijfilter2Fixed = pkgs.cnijfilter2.overrideAttrs (old: {
     # Force older C standard so the driver builds with GCC 14 (defaults to gnu23)
@@ -15,14 +15,7 @@ let
   });
 in
 {
-  options = {
-    module.common.printing.enable = mkOption {
-      description = "Enable printing services.";
-      default = true;
-      type = types.bool;
-    };
-
-  };
+  options.module.common.printing.enable = mkEnableOption "CUPS printing and SANE scanning";
 
   config = mkIf cfg.enable {
     # Enable CUPS to print documents.

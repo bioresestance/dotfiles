@@ -4,8 +4,9 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib) mkEnableOption mkIf;
+  cfg = config.module.apps.threeDPrinting;
   orcaSlicerWithSystemCa = pkgs.symlinkJoin {
     name = "orca-slicer-with-system-ca";
     paths = [ pkgs.orca-slicer ];
@@ -18,18 +19,9 @@ let
   };
 in
 {
-  options = {
-    module.apps.threeDPrinting = {
-      enable = mkOption {
-        description = "Enable 3D printing services and applications.";
-        default = false;
-        type = types.bool;
-      };
+  options.module.apps.threeDPrinting.enable = mkEnableOption "3D printing applications";
 
-    };
-  };
-
-  config = mkIf config.module.apps.threeDPrinting.enable {
+  config = mkIf cfg.enable {
     environment.systemPackages = with pkgs; [
       snapmaker-luban
       orcaSlicerWithSystemCa

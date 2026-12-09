@@ -4,34 +4,38 @@
   pkgs,
   ...
 }:
-with lib;
 let
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
   cfg = config.module.desktop.plasma;
 in
 {
-  options = {
-    module.desktop.plasma.enable = mkOption {
-      description = "Enable KDE Plasma Desktop Environment with SDDM.";
-      default = false;
-      type = types.bool;
-    };
+  options.module.desktop.plasma = {
+    enable = mkEnableOption "KDE Plasma 6 with SDDM";
 
-    module.desktop.plasma.autoLogin = {
-      enable = mkOption {
-        description = "Enable automatic login.";
-        default = false;
-        type = types.bool;
-      };
+    autoLogin = {
+      enable = mkEnableOption "automatic login";
 
       user = mkOption {
-        description = "User to automatically log in.";
-        default = "";
-        type = types.str;
+        description = "User to automatically log in. Required when autoLogin is enabled.";
+        default = null;
+        type = types.nullOr types.str;
       };
     };
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.autoLogin.enable -> cfg.autoLogin.user != null;
+        message = "module.desktop.plasma.autoLogin.user must be set when autoLogin is enabled.";
+      }
+    ];
+
     # Enable the KDE Plasma Desktop Environment
     services.displayManager.sddm = {
       enable = true;
@@ -42,7 +46,7 @@ in
     # Enable automatic login if configured
     services.displayManager.autoLogin = mkIf cfg.autoLogin.enable {
       enable = true;
-      user = cfg.autoLogin.user;
+      inherit (cfg.autoLogin) user;
     };
     services.displayManager.defaultSession = mkIf cfg.autoLogin.enable "plasma";
 

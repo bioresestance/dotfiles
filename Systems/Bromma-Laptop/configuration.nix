@@ -13,33 +13,15 @@
     ./stability.nix
     ./networking.nix
 
-    # Common modules
-    ../../Modules/Common
-    ../../Modules/System/Utilities
-    ../../Modules/System/AutoUpdate
-
-    # Hardware modules
-    ../../Modules/Hardware/Audio
-    ../../Modules/Hardware/Networking
-    ../../Modules/Hardware/GPU/Hybrid
-
-    # Desktop environment
-    ../../Modules/Desktop/Plasma
-
-    # Services
-    ../../Modules/Services/Virtualization
-    ../../Modules/Services/NetworkMounts
-
-    # Applications
-    ../../Modules/Applications/Development
-    ../../Modules/Applications/Gaming
-    ../../Modules/Applications/Security
-    ../../Modules/Applications/ThreeDPrinting
-    ../../Modules/Applications/Tailscale
+    # All reusable feature modules (each is off until enabled below)
+    ../../Modules
 
     # Users
     ../../Modules/Users/aaron
   ];
+
+  # Base features
+  module.common.printing.enable = true;
 
   # Enable hardware modules
   module.hardware.audio.enable = true;
@@ -98,7 +80,6 @@
     }
   ];
 
-  # System utilities (enabled by default)
   module.system.utilities.enable = true;
 
   module.system.autoUpdate = {
