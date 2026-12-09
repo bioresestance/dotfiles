@@ -111,7 +111,7 @@ in
       "mt7925-blacklist-note".text = "Blacklisted mt7925 modules via NixOS config.";
     };
 
-    boot.blacklistedKernelModules = lib.optional cfg.disable_mt7925 [
+    boot.blacklistedKernelModules = lib.optionals cfg.disable_mt7925 [
       "mt7925e"
       "mt7925"
       "mt76"

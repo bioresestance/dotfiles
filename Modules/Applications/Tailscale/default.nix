@@ -25,9 +25,10 @@ in
 
     services.tailscale = {
       enable = true;
-      extraUpFlags = [
-        "--accept-routes=true"
-      ];
+      # Loosens reverse-path filtering so advertised subnet routes work.
+      useRoutingFeatures = "client";
+      # extraUpFlags only apply with authKeyFile; `tailscale set` runs on every start.
+      extraSetFlags = [ "--accept-routes" ];
     };
   };
 }

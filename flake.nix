@@ -43,6 +43,10 @@
           pkgs.nixfmt
           pkgs.nixd
         ];
+        # Scope the repo's hooks to this repo instead of global git config.
+        shellHook = ''
+          git config core.hooksPath .githooks
+        '';
       };
 
       # Both apps use the same file selection and formatter script.

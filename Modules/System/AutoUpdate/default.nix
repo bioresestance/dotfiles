@@ -132,12 +132,6 @@ let
 
       cd "$repo"
 
-      if [[ "$allow_dirty" != "1" ]]; then
-        if [[ -n "$(run_repo_cmd git status --porcelain --untracked-files=all)" ]]; then
-          failure "git working tree is dirty"
-        fi
-      fi
-
       lock_backup=""
       cleanup() {
         if [[ -n "$lock_backup" && -f "$lock_backup" ]]; then
@@ -188,6 +182,14 @@ let
         notify "Nix auto update" "Update failed" "critical" "$message"
         exit 1
       }
+
+      # Runs after failure() is defined so a dirty tree is reported, not a
+      # "command not found" crash.
+      if [[ "$allow_dirty" != "1" ]]; then
+        if [[ -n "$(run_repo_cmd git status --porcelain --untracked-files=all)" ]]; then
+          failure "git working tree is dirty"
+        fi
+      fi
 
       log "Running nix flake update"
       if ! run_repo_cmd nix flake update; then
@@ -423,6 +425,12 @@ in
 
     systemd.services.nix-flake-auto-update = {
       description = "Automatic flake update and rebuild";
+      # This unit runs nixos-rebuild switch itself; restarting it mid-switch
+      # would kill the update. Matches upstream system.autoUpgrade.
+      restartIfChanged = false;
+      unitConfig.X-StopOnRemoval = false;
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
       serviceConfig = {
         Type = "oneshot";
         WorkingDirectory = cfg.repoPath;
