@@ -26,6 +26,15 @@ in
       ];
       nixpkgs.config.segger-jlink.acceptLicense = true;
 
+      # segger-jlink is unfree, so it is rebuilt locally after most nixpkgs bumps and
+      # needs its source tarball. fetchurl currently can't download it (fetchurl's
+      # `--continue-at -` + Segger's `--data` license POST fail with curl 8.23,
+      # NixOS/nixpkgs#580434), so keep the tarball in the system closure to stop
+      # nix.gc from deleting it. If a version bump fails to fetch, download it with
+      # `curl -L --data accept_license_agreement=accepted -O <url>` and
+      # `nix-store --add-fixed sha256 <file>`. Drop this once #580434 is fixed.
+      system.extraDependencies = [ pkgs.segger-jlink.src ];
+
       programs.nix-ld = {
         enable = true;
         libraries = with pkgs; [
