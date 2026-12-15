@@ -14,10 +14,12 @@ let
 
     [ipv4]
     method=auto
+    route-metric=0
 
     [ipv6]
     addr-gen-mode=eui64
     method=auto
+    route-metric=100
 
     [proxy]
   '';
@@ -86,8 +88,35 @@ in
 
   # Provide a persistent NetworkManager profile so the dock NIC keeps
   # autoconnecting even if the kernel renames the interface after USB resets.
+  #
+  # Prefer the dock over Wi-Fi when both are up: the lowest route metric wins.
+  # IPv4 uses 0 because the BrommaMain Wi-Fi profile (kept outside the repo, it
+  # holds the PSK) has a hand-set ipv4.route-metric of 1. IPv6 can't use 0 (the
+  # kernel turns it into 1024), and 100 already beats Wi-Fi's default of 600.
   environment.etc."NetworkManager/system-connections/dock-ethernet.nmconnection" = {
     source = dockEthernetProfile;
     mode = "0600";
+  };
+
+  # NetworkManager doesn't watch keyfiles, so reload them and reapply the
+  # profile to the live connection whenever the profile changes on a switch.
+  systemd.services.dock-ethernet-profile-reload = {
+    description = "Apply the declarative Dock Ethernet NetworkManager profile";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "NetworkManager.service" ];
+    requires = [ "NetworkManager.service" ];
+    restartTriggers = [ dockEthernetProfile ];
+    path = [ pkgs.networkmanager ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      nmcli connection reload
+      dev=$(nmcli -g GENERAL.DEVICES connection show --active "Dock Ethernet" || true)
+      if [ -n "$dev" ]; then
+        nmcli device reapply "$dev" || echo "reapply failed; replug the dock to apply the profile"
+      fi
+    '';
   };
 }
