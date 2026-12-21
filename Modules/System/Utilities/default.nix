@@ -35,7 +35,7 @@ in
       # System Monitoring and Management
       powertop
       htop
-      nvtopPackages.full
+      nvtop
 
       # Hardware Management
       gnome-firmware

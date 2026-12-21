@@ -3,8 +3,11 @@
 let
   remarkable = pkgs.callPackage ../packages/remarkable.nix { };
   spec-kit = pkgs.callPackage ../packages/spec-kit.nix { };
+  cursorAgent = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.cursor-agent;
 in
 {
+  home.file.".local/bin/agent".source = "${cursorAgent}/bin/cursor-agent";
+
   home.packages = with pkgs; [
     # Shell and Terminal
     eza
@@ -22,6 +25,7 @@ in
     pandoc
     tea
     codex
+    cursorAgent
 
     # Desktop Applications
     google-chrome
@@ -66,7 +70,12 @@ in
           preservedBrowserSearch = ''$(find "$out/lib/Orca/resources" -mindepth 1 -maxdepth 1 ! -name orcad-template ! -name agent-browser-linux-x64)'';
         in
         assert pkgs.lib.hasInfix browserSearch old.postFixup;
-        pkgs.lib.replaceStrings [ browserSearch ] [ preservedBrowserSearch ] old.postFixup;
+        pkgs.lib.replaceStrings [ browserSearch ] [ preservedBrowserSearch ] old.postFixup
+        + ''
+          substituteInPlace "$out/share/applications/orca-ide.desktop" \
+            --replace-fail "Icon=orca-ide" "Icon=$out/share/icons/hicolor/256x256/apps/orca-ide.png" \
+            --replace-fail "StartupWMClass=orca" "StartupWMClass=orca-ide"
+        '';
     }))
     hugo
     spec-kit
