@@ -2,6 +2,8 @@
 # Device networking and boot tuning are in sibling files.
 
 {
+  config,
+  lib,
   pkgs,
   ...
 }:
@@ -36,6 +38,15 @@
     nvidiaBusId = "PCI:100:0:0";
     amdgpuBusId = "PCI:101:0:0";
   };
+
+  # NVIDIA 620.85.02 shares an RM stack across concurrent ACPI notifications in
+  # the proprietary kernel module. On this laptop that oopses during suspend.
+  # Keep the fix local until it is included in the packaged driver.
+  hardware.nvidia.package = lib.mkForce (
+    config.boot.kernelPackages.nvidiaPackages.latest.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./patches/nvidia-acpi-notify-stack.patch ];
+    })
+  );
 
   # Enable desktop environment
   module.desktop.plasma = {
