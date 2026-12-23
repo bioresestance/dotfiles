@@ -1,0 +1,160 @@
+From de928e1bfc3f0788b34e761574a1aba932c6fc99 Mon Sep 17 00:00:00 2001
+From: Hugo Sales <hugo@hsal.es>
+Date: Wed, 2 Dec 2026 13:19:51 +0000
+Subject: [PATCH] nvidia: Give each ACPI notify handler call its own RM stack
+
+Since Linux 6.8, commit e2ffcda16290 ("ACPI: OSL: Allow Notify ()
+handlers to run on all CPUs"), ACPI notify handlers for one device can
+run in parallel on the kacpi_notify workqueue. nv-acpi.c gives each
+notifier object a single nvidia_stack_t, and its three handlers pass it
+to RM with no lock. The proprietary RM runs on that stack (it is built
+with alternate stacks), so concurrent handlers overwrite each other's
+frames. The open build doesn't use alternate stacks and isn't affected
+
+On the ASUS ROG Flow X13 (GV301QH) one platform profile change sends five
+GPU notifies, spread over up to three CPUs within about 150 ms. With the
+GPU in D3cold each rm_acpi_notify() call takes about 0.9 s, so the calls
+overlap and RM oopses under rm_acpi_notify(), at varying addresses
+
+Allocate the RM stack in each handler call and free it after RM returns,
+the way nv.c does for other entry points, and drop the field from
+nv_acpi_t. The handlers run in process context, so the GFP_KERNEL
+allocation may sleep. Without alternate stacks the allocation returns a
+NULL stack as before
+
+sonim found the same race and posted the analysis on the NVIDIA forum:
+https://forums.developer.nvidia.com/t/385856
+
+Tested on the GV301QH (GTX 1650 Max-Q) with the 620.85.02 proprietary
+module, GSP off and Linux 7.3.4. Without this change the first profile
+change with the GPU in D3cold oopsed, with and without a client holding
+/dev/nvidia0 open. With it, 40 profile changes in D3cold ran clean, 20
+of each
+---
+ kernel/common/inc/nv-linux.h |  1 -
+ kernel/nvidia/nv-acpi.c      | 36 +++++++++++++++++++------------
+ 2 files changed, 22 insertions(+), 15 deletions(-)
+
+diff --git a/kernel/common/inc/nv-linux.h b/kernel/common/inc/nv-linux.h
+index 27669f8d67..8e5a45068c 100644
+--- a/kernel/common/inc/nv-linux.h
++++ b/kernel/common/inc/nv-linux.h
+@@ -1190,7 +1190,6 @@ typedef struct coherent_link_info_s {
+  */
+ typedef struct
+ {
+-    nvidia_stack_t *sp;
+     struct acpi_device *device;
+     struct acpi_handle *handle;
+     void *notifier_data;
+diff --git a/kernel/nvidia/nv-acpi.c b/kernel/nvidia/nv-acpi.c
+index cb5b4d01fc..36f33fe6b9 100644
+--- a/kernel/nvidia/nv-acpi.c
++++ b/kernel/nvidia/nv-acpi.c
+@@ -132,7 +132,7 @@ static void nv_acpi_powersource_hotplug_event(acpi_handle handle, u32 event_type
+      * This function will handle acpi events from the linux kernel, used
+      * to detect notifications from Power Source device
+      */
+-    nv_acpi_t *pNvAcpiObject = data;
++    nvidia_stack_t *sp = NULL;
+     u32 ac_plugged = 0;
+ 
+     if (event_type == ACPI_POWER_SOURCE_CHANGE_EVENT || event_type == ACPI_POWER_SOURCE_BUS_CHANGE_EVENT)
+@@ -140,17 +140,25 @@ static void nv_acpi_powersource_hotplug_event(acpi_handle handle, u32 event_type
+         if (nv_acpi_get_powersource(&ac_plugged) != NV_OK)
+             return;
+ 
+-        rm_power_source_change_event(pNvAcpiObject->sp, !ac_plugged);
++        if (nv_kmem_cache_alloc_stack(&sp) != 0)
++            return;
++
++        rm_power_source_change_event(sp, !ac_plugged);
++        nv_kmem_cache_free_stack(sp);
+     }
+ }
+ 
+ static void nv_acpi_nvpcf_event(acpi_handle handle, u32 event_type, void *data)
+ {
+-    nv_acpi_t *pNvAcpiObject = data;
++    nvidia_stack_t *sp = NULL;
+ 
+     if (event_type == ACPI_NVPCF_EVENT_CHANGE)
+     {
+-        rm_acpi_nvpcf_notify(pNvAcpiObject->sp);
++        if (nv_kmem_cache_alloc_stack(&sp) != 0)
++            return;
++
++        rm_acpi_nvpcf_notify(sp);
++        nv_kmem_cache_free_stack(sp);
+     }
+     else
+     {
+@@ -169,7 +177,6 @@ static nv_acpi_t* nv_install_notifier(
+     void               *notifier_data
+ )
+ {
+-    nvidia_stack_t *sp = NULL;
+     nv_acpi_t *pNvAcpiObject = NULL;
+     NV_STATUS rmStatus = NV_ERR_GENERIC;
+     acpi_status status = -1;
+@@ -177,11 +184,6 @@ static nv_acpi_t* nv_install_notifier(
+     if (!handle)
+         return NULL;
+ 
+-    if (nv_kmem_cache_alloc_stack(&sp) != 0)
+-    {
+-        return NULL;
+-    }
+-
+     rmStatus = os_alloc_mem((void **) &pNvAcpiObject, sizeof(nv_acpi_t));
+     if (rmStatus != NV_OK)
+         goto return_error;
+@@ -190,9 +192,12 @@ static nv_acpi_t* nv_install_notifier(
+ 
+     // store a handle reference in our object
+     pNvAcpiObject->handle = handle;
+-    pNvAcpiObject->sp = sp;
+     pNvAcpiObject->notifier_data = notifier_data;
+ 
++    /*
++     * Since Linux 6.8 notify handlers can run concurrently, so each handler
++     * call allocates its own RM stack instead of sharing one per object
++     */
+     if (handle == psr_device_handle)
+     {
+         status = acpi_install_notify_handler(handle, ACPI_ALL_NOTIFY,
+@@ -211,7 +216,6 @@ static nv_acpi_t* nv_install_notifier(
+     }
+ 
+ return_error:
+-     nv_kmem_cache_free_stack(sp);
+      if (pNvAcpiObject)
+          os_free_mem((void *)pNvAcpiObject);
+ 
+@@ -240,7 +244,6 @@ static void nv_uninstall_notifier(nv_acpi_t *pNvAcpiObject, acpi_notify_handler
+         }
+         else
+         {
+-            nv_kmem_cache_free_stack(pNvAcpiObject->sp);
+             os_free_mem((void *)pNvAcpiObject);
+         }
+     }
+@@ -252,12 +255,17 @@ static void nv_acpi_notify_event(acpi_handle handle, u32 event_type, void *data)
+ {
+     nv_acpi_t  *pNvAcpiObject = data;
+     nv_state_t *nvl = pNvAcpiObject->notifier_data;
++    nvidia_stack_t *sp = NULL;
++
++    if (nv_kmem_cache_alloc_stack(&sp) != 0)
++        return;
+ 
+     /*
+      * Function to handle device specific ACPI events such as display hotplug,
+      * PRH and D-notifier events.
+      */
+-    rm_acpi_notify(pNvAcpiObject->sp, NV_STATE_PTR(nvl), event_type);
++    rm_acpi_notify(sp, NV_STATE_PTR(nvl), event_type);
++    nv_kmem_cache_free_stack(sp);
+ }
+ 
+ void nv_acpi_register_notifier(nv_linux_state_t *nvl)
